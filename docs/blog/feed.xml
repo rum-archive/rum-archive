@@ -4,11 +4,474 @@
   <subtitle>RUM Archive Blog</subtitle>
   <link href="https://rumarchive.com/blog/feed.xml" rel="self"/>
   <link href="https://rumarchive.com/blog/"/>
-  <updated>2026-11-14T17:39:25Z</updated>
+  <updated>2026-11-20T10:39:33Z</updated>
   <id>https://rumarchive.com/blog/</id>
   <author>
     <name>mPulse Developers</name>
   </author>
+    <entry>
+        <title>Cloudflare BEACON: New User Agent and ASN Tables</title>
+        <link href="https://rumarchive.com/blog/2026-11-17-cloudflare-beacon-user-agent-and-asn-tables/"/>
+        <updated>2026-11-17T00:00:00Z</updated>
+        <id>https://rumarchive.com/blog/2026-11-17-cloudflare-beacon-user-agent-and-asn-tables/</id>
+        <content xml:lang="en" type="html">
+          
+          
+          
+          
+          &lt;img src="https://rumarchive.com/assets/cloudflare-logo.svg" alt="Cloudflare BEACON: New User Agent and ASN Tables" width="256" height="256" style="max-width: 256px" /&gt;
+
+          &lt;p&gt;
+            By Nic Jansma (2026-11-17)
+          &lt;/p&gt;
+          &lt;p&gt;
+            Two new focused tables in the Cloudflare BEACON dataset give more accurate data when the browser or network is the question you care about.
+          &lt;/p&gt;
+          &lt;p&gt;
+            
+              &lt;a href="https://rumarchive.com/blog/2026-11-17-cloudflare-beacon-user-agent-and-asn-tables/">Read More&lt;/a&gt;
+            
+            &lt;p&gt;&lt;img src=&quot;https://rumarchive.com/assets/cloudflare-logo.png&quot; alt=&quot;Cloudflare Logo&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;Since we &lt;a href=&quot;https://rumarchive.com/blog/2026-09-28-cloudflare-open-web-performance-dataset/&quot;&gt;announced&lt;/a&gt; the
+&lt;a href=&quot;https://rumarchive.com/datasets/#cloudflare-beacon-dataset&quot;&gt;Cloudflare BEACON Dataset&lt;/a&gt; in September, Cloudflare has been publishing roughly
+4.5 billion aggregated page loads a day to the &lt;code&gt;rumarchive_page_loads&lt;/code&gt; table.&lt;/p&gt;
+&lt;p&gt;Today we&#39;re announcing two &lt;strong&gt;new tables&lt;/strong&gt; in the BEACON dataset, each built to answer one kind of question very well:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;rumarchive_user_agent&lt;/code&gt;: page load data by &lt;strong&gt;browser&lt;/strong&gt; and &lt;strong&gt;operating system&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;rumarchive_asn&lt;/code&gt;: page load data by &lt;strong&gt;network&lt;/strong&gt; (Autonomous System Number, or ASN)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;If you&#39;re asking &amp;quot;how does Safari 18 perform compared to Safari 17?&amp;quot; or &amp;quot;how fast is TTFB on this mobile carrier
+compared to that one?&amp;quot;, these tables will give you a more accurate answer than the main Page Loads table.&lt;/p&gt;
+&lt;h2 id=&quot;why-separate-tables%3F&quot; tabindex=&quot;-1&quot;&gt;Why separate tables?&lt;/h2&gt;
+&lt;p&gt;The main &lt;code&gt;rumarchive_page_loads&lt;/code&gt; table splits every page load across many &lt;a href=&quot;https://rumarchive.com/docs/tables#dimensions&quot;&gt;dimensions&lt;/a&gt;: device
+type, browser, browser version, OS, OS version, country, industry, beacon type, navigation type, protocol, and more.
+Each unique combination of those dimensions becomes one row.&lt;/p&gt;
+&lt;p&gt;That&#39;s great for flexibility, but it has a cost.  Like all RUM Archive datasets, BEACON applies a
+&lt;a href=&quot;https://rumarchive.com/docs/methodology/#minimum-count-threshold&quot;&gt;Minimum Count Threshold&lt;/a&gt;: a row is only published if it has at least 5
+page loads behind it.  The more dimensions a table has, the more finely the traffic is split, and the more rows fall
+below that threshold and get dropped.&lt;/p&gt;
+&lt;p&gt;The long tail suffers most.  An older Safari version on a less common iOS release, in a smaller country, on a less common
+navigation type, is likely to be split into many tiny rows that each fall below the threshold and disappear.&lt;/p&gt;
+&lt;p&gt;If we were to add a
+high-cardinality dimension like ASN (there are tens of thousands of networks) to the Page Loads table, it could split all of the existing rows into 10,000+ smaller rows.  Many of those new rows would fall under the Minimum Count Threshold, and would be excluded from the published results.&lt;/p&gt;
+&lt;p&gt;That&#39;s why ASN isn&#39;t in the main Page Loads table at all.&lt;/p&gt;
+&lt;p&gt;The new tables flip the trade-off.  They keep only a few dimensions, so far fewer rows are needed and far more of the
+traffic survives the threshold:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th style=&quot;text-align:left&quot;&gt;Table&lt;/th&gt;
+&lt;th style=&quot;text-align:left&quot;&gt;Dimensions&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;rumarchive_user_agent&lt;/code&gt;&lt;/td&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;DATE&lt;/code&gt;, &lt;code&gt;COUNTRY&lt;/code&gt;, &lt;code&gt;USERAGENTFAMILY&lt;/code&gt;, &lt;code&gt;USERAGENTVERSION&lt;/code&gt;, &lt;code&gt;USERAGENTENGINE&lt;/code&gt;, &lt;code&gt;USERAGENTENGINEVERSION&lt;/code&gt;, &lt;code&gt;OS&lt;/code&gt; and &lt;code&gt;OSVERSION&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;rumarchive_asn&lt;/code&gt;&lt;/td&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;DATE&lt;/code&gt;, &lt;code&gt;COUNTRY&lt;/code&gt;, &lt;code&gt;ASNUM&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 id=&quot;how-they-differ-from-the-page-loads-table&quot; tabindex=&quot;-1&quot;&gt;How they differ from the Page Loads table&lt;/h2&gt;
+&lt;p&gt;Besides having fewer dimensions, the new tables are built differently from the main BEACON Page Loads table in two ways.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;They sample all of Cloudflare RUM, not just the top 10,000 websites.&lt;/strong&gt;  The main Page Loads table aggregates Cloudflare&#39;s top
+10,000 RUM websites.  The User Agent and ASN tables sample traffic from &lt;strong&gt;all&lt;/strong&gt; websites using Cloudflare RUM, which is
+millions of websites.  That&#39;s a much broader view of the web, including smaller websites that would never make a top
+10,000 list.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;They don&#39;t normalize traffic.&lt;/strong&gt;  In the main table, every website is capped at the same number of page loads so no
+single large website dominates.  That&#39;s the right choice when you&#39;re asking &amp;quot;what&#39;s typical for a website?&amp;quot;.  But when
+you&#39;re asking &amp;quot;what share of page loads come from Firefox?&amp;quot; or &amp;quot;how many users are on this network?&amp;quot;, you want the
+&lt;strong&gt;real&lt;/strong&gt; traffic mix, and capping the larger websites would distort it.  The User Agent and ASN tables keep traffic
+levels as they are, so they better reflect what users actually experience across the web.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;The result is a lot more data, in a lot fewer rows.  Taking statistics for a &lt;code&gt;2026-11-16&lt;/code&gt;:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th style=&quot;text-align:left&quot;&gt;Table&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;Rows&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;Page Loads&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;rumarchive_page_loads&lt;/code&gt;&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;5,975,105&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;4,189,503,457&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;rumarchive_user_agent&lt;/code&gt;&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;316,127&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;20,269,791,600&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;&lt;code&gt;rumarchive_asn&lt;/code&gt;&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;54,795&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;20,337,972,100&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;The User Agent and ASN tables represent over &lt;strong&gt;4x as many page loads&lt;/strong&gt; in about &lt;strong&gt;1/20th and 1/110th of the rows&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;when-to-use-which&quot; tabindex=&quot;-1&quot;&gt;When to use which&lt;/h2&gt;
+&lt;p&gt;Use the User Agent or ASN table when the browser, OS or network is the &lt;strong&gt;primary&lt;/strong&gt; thing you&#39;re asking about, and you
+only need to slice it by date and country:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Browser and OS market share, by country&lt;/li&gt;
+&lt;li&gt;How quickly users adopt a new browser or OS release&lt;/li&gt;
+&lt;li&gt;Performance differences between browser engines or browser versions&lt;/li&gt;
+&lt;li&gt;Performance by ISP, mobile carrier or cloud network&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Use the main &lt;code&gt;rumarchive_page_loads&lt;/code&gt; table when you need the other dimensions, such as &lt;code&gt;DEVICETYPE&lt;/code&gt;, &lt;code&gt;INDUSTRY&lt;/code&gt;,
+&lt;code&gt;NAVIGATIONTYPE&lt;/code&gt; or &lt;code&gt;PROTOCOL&lt;/code&gt;, or when you want each website weighted equally.&lt;/p&gt;
+&lt;p&gt;Don&#39;t add up page loads across the tables.  They&#39;re sampled differently, so each one should be queried on its own.&lt;/p&gt;
+&lt;h2 id=&quot;querying-them&quot; tabindex=&quot;-1&quot;&gt;Querying them&lt;/h2&gt;
+&lt;p&gt;The schema follows the &lt;a href=&quot;https://rumarchive.com/docs/tables#page-loads&quot;&gt;Page Loads&lt;/a&gt; table, minus the dimensions that were removed, so the
+&lt;a href=&quot;https://rumarchive.com/docs/querying&quot;&gt;querying guide&lt;/a&gt; and &lt;code&gt;PERCENTILE_APPROX()&lt;/code&gt; work as usual.  Just change the table name.&lt;/p&gt;
+&lt;h3 id=&quot;browser-share%3A-page-loads-vs.-user-agents-table&quot; tabindex=&quot;-1&quot;&gt;Browser share: Page Loads vs. User Agents table&lt;/h3&gt;
+&lt;pre class=&quot;language-sql&quot;&gt;&lt;code class=&quot;language-sql&quot;&gt;&lt;span class=&quot;token comment&quot;&gt;-- use the rumarchive_page_loads table&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;SELECT&lt;/span&gt;  USERAGENTENGINE&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; BEACONS&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;ROUND&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token number&quot;&gt;100&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;*&lt;/span&gt; &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;/&lt;/span&gt; &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;OVER&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token number&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; PCT&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;FROM&lt;/span&gt;    &lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.rumarchive_page_loads&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;WHERE&lt;/span&gt;   &lt;span class=&quot;token keyword&quot;&gt;DATE&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;2026-11-18&quot;&lt;/span&gt;&lt;br /&gt;  &lt;span class=&quot;token operator&quot;&gt;AND&lt;/span&gt;   USERAGENTENGINE &lt;span class=&quot;token operator&quot;&gt;!=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;&quot;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;GROUP&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; USERAGENTENGINE&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;ORDER&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; BEACONS &lt;span class=&quot;token keyword&quot;&gt;DESC&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;br /&gt;&lt;br /&gt;&lt;span class=&quot;token comment&quot;&gt;-- vs&lt;/span&gt;&lt;br /&gt;&lt;br /&gt;&lt;span class=&quot;token comment&quot;&gt;-- use the rumarchive_user_agent table&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;SELECT&lt;/span&gt;  USERAGENTENGINE&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; BEACONS&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;ROUND&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token number&quot;&gt;100&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;*&lt;/span&gt; &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;/&lt;/span&gt; &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;OVER&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token number&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; PCT&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;FROM&lt;/span&gt;    &lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.rumarchive_user_agent&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;WHERE&lt;/span&gt;   &lt;span class=&quot;token keyword&quot;&gt;DATE&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;2026-11-18&quot;&lt;/span&gt;&lt;br /&gt;  &lt;span class=&quot;token operator&quot;&gt;AND&lt;/span&gt;   USERAGENTENGINE &lt;span class=&quot;token operator&quot;&gt;!=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;&quot;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;GROUP&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; USERAGENTENGINE&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;ORDER&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; BEACONS &lt;span class=&quot;token keyword&quot;&gt;DESC&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th style=&quot;text-align:left&quot;&gt;Engine&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;Page Loads %&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;User Agent %&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;75.1&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;78.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;23.0&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;19.7&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td style=&quot;text-align:left&quot;&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1.9&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2.2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;The difference in reported populations between the two tables is small but noticable.  Remember, they pull from different populations (Top 10,000 Cloudflare RUM websites vs. all Cloudflare RUM websites) and sample differently (normalized to 10,000th site vs no normalization).&lt;/p&gt;
+&lt;h3 id=&quot;browser-share-by-country&quot; tabindex=&quot;-1&quot;&gt;Browser share by country&lt;/h3&gt;
+&lt;p&gt;What share of page loads came from each browser engine in a sampling of countries?&lt;/p&gt;
+&lt;pre class=&quot;language-sql&quot;&gt;&lt;code class=&quot;language-sql&quot;&gt;&lt;span class=&quot;token keyword&quot;&gt;SELECT&lt;/span&gt;  COUNTRY&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        USERAGENTENGINE &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;ENGINE&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; BEACONS&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;ROUND&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token number&quot;&gt;100&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;*&lt;/span&gt; &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;/&lt;/span&gt; &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;OVER&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token keyword&quot;&gt;PARTITION&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; COUNTRY&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token number&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; PCT&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;FROM&lt;/span&gt;    &lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.rumarchive_user_agent&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;WHERE&lt;/span&gt;   &lt;span class=&quot;token keyword&quot;&gt;DATE&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;2026-11-16&quot;&lt;/span&gt;&lt;br /&gt;  &lt;span class=&quot;token operator&quot;&gt;AND&lt;/span&gt;   COUNTRY &lt;span class=&quot;token operator&quot;&gt;IN&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&quot;US&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;GB&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;DE&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;JP&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;IN&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;BR&quot;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;br /&gt;  &lt;span class=&quot;token operator&quot;&gt;AND&lt;/span&gt;   USERAGENTENGINE &lt;span class=&quot;token operator&quot;&gt;!=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;&quot;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;GROUP&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; COUNTRY&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; USERAGENTENGINE&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;ORDER&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; COUNTRY&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; BEACONS &lt;span class=&quot;token keyword&quot;&gt;DESC&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;COUNTRY&lt;/th&gt;
+&lt;th&gt;ENGINE&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;BEACONS&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;%&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;BR&lt;/td&gt;
+&lt;td&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;818,245,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;81.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;BR&lt;/td&gt;
+&lt;td&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;172,667,800&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;17.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;BR&lt;/td&gt;
+&lt;td&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;18,140,500&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;DE&lt;/td&gt;
+&lt;td&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;199,825,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;62.6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;DE&lt;/td&gt;
+&lt;td&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;99,773,600&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;31.2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;DE&lt;/td&gt;
+&lt;td&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;19,816,200&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;6.2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;GB&lt;/td&gt;
+&lt;td&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;222,184,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;60.5&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;GB&lt;/td&gt;
+&lt;td&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;140,246,900&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;38.2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;GB&lt;/td&gt;
+&lt;td&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;4,551,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1.2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;IN&lt;/td&gt;
+&lt;td&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,634,372,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;91&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;IN&lt;/td&gt;
+&lt;td&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;145,198,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;8.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;IN&lt;/td&gt;
+&lt;td&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;16,055,200&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;0.9&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;JP&lt;/td&gt;
+&lt;td&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;383,552,100&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;56.6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;JP&lt;/td&gt;
+&lt;td&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;282,276,200&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;41.6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;JP&lt;/td&gt;
+&lt;td&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;11,952,400&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;US&lt;/td&gt;
+&lt;td&gt;Blink&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,370,045,300&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;65.4&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;US&lt;/td&gt;
+&lt;td&gt;WebKit&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,175,440,900&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;32.4&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;US&lt;/td&gt;
+&lt;td&gt;Gecko&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;79,024,500&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2.2&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h3 id=&quot;safari-lcp-by-version&quot; tabindex=&quot;-1&quot;&gt;Safari LCP by version&lt;/h3&gt;
+&lt;p&gt;How does Largest Contentful Paint vary across Mobile Safari versions?  Older versions are the long tail that the main
+table drops, and this table keeps:&lt;/p&gt;
+&lt;pre class=&quot;language-sql&quot;&gt;&lt;code class=&quot;language-sql&quot;&gt;&lt;span class=&quot;token keyword&quot;&gt;SELECT&lt;/span&gt;  USERAGENTVERSION &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; VER&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; BEACONS&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        CAST&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.PERCENTILE_APPROX&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;br /&gt;            ARRAY_AGG&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;LCPHISTOGRAM&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;token number&quot;&gt;0.75&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token number&quot;&gt;100&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token boolean&quot;&gt;false&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;INTEGER&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; LCP_P75&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;FROM&lt;/span&gt;    &lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.rumarchive_user_agent&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;WHERE&lt;/span&gt;   &lt;span class=&quot;token keyword&quot;&gt;DATE&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;2026-11-16&quot;&lt;/span&gt;&lt;br /&gt;  &lt;span class=&quot;token operator&quot;&gt;AND&lt;/span&gt;   USERAGENTFAMILY &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;Mobile Safari&quot;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;GROUP&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; USERAGENTVERSION&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;ORDER&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; BEACONS &lt;span class=&quot;token keyword&quot;&gt;DESC&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;LIMIT&lt;/span&gt; &lt;span class=&quot;token number&quot;&gt;10&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;VER&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;BEACONS&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;LCP_P75 (ms)&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;26.6&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;635,951,900&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,307&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;27.2&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;385,414,800&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,278&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;27&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;315,794,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,309&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;26.5&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;142,194,600&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,495&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;18.7&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;118,292,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,509&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;26.3&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;34,421,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,522&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;16.6&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;31,318,300&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;3,647&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;26.2&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;30,715,900&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,537&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;18.6&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;29,077,900&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;3,236&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;26.4&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;25,475,300&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,547&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;You may have spied some rows with version &lt;code&gt;16.x&lt;/code&gt; or &lt;code&gt;18.x&lt;/code&gt; -- Safari didn&#39;t &lt;a href=&quot;https://caniuse.com/wf-largest-contentful-paint&quot;&gt;add LCP support until 26.2&lt;/a&gt; so those are possibly bots, crawlers or other agents.&lt;/p&gt;
+&lt;h3 id=&quot;ttfb-by-network&quot; tabindex=&quot;-1&quot;&gt;TTFB by network&lt;/h3&gt;
+&lt;p&gt;Which networks in the Netherlands have the fastest Time to First Byte?&lt;/p&gt;
+&lt;pre class=&quot;language-sql&quot;&gt;&lt;code class=&quot;language-sql&quot;&gt;&lt;span class=&quot;token comment&quot;&gt;-- Also uses the https://ipinfo.io/developers/ipinfo-lite-database public dataset&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;SELECT&lt;/span&gt;  ASNUM&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token keyword&quot;&gt;SELECT&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;DISTINCT&lt;/span&gt; as_name &lt;span class=&quot;token keyword&quot;&gt;FROM&lt;/span&gt; &lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;rum-archive-research.ipinfo_lite.lite&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;WHERE&lt;/span&gt; asn &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; CONCAT&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token string&quot;&gt;&#39;AS&#39;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; ASNUM&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; ASNAME&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        &lt;span class=&quot;token function&quot;&gt;SUM&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;BEACONS&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; BEACONS&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt;&lt;br /&gt;        CAST&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.PERCENTILE_APPROX&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;&lt;br /&gt;            ARRAY_AGG&lt;span class=&quot;token punctuation&quot;&gt;(&lt;/span&gt;TTFBHISTOGRAM&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token punctuation&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;token number&quot;&gt;0.75&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token number&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;token boolean&quot;&gt;false&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;INTEGER&lt;/span&gt;&lt;span class=&quot;token punctuation&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;AS&lt;/span&gt; TTFB_P75&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;FROM&lt;/span&gt;    &lt;span class=&quot;token identifier&quot;&gt;&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;cf-open-web-performance.rumarchive.rumarchive_asn&lt;span class=&quot;token punctuation&quot;&gt;`&lt;/span&gt;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;WHERE&lt;/span&gt;   &lt;span class=&quot;token keyword&quot;&gt;DATE&lt;/span&gt; &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;2026-11-16&quot;&lt;/span&gt;&lt;br /&gt;  &lt;span class=&quot;token operator&quot;&gt;AND&lt;/span&gt;   COUNTRY &lt;span class=&quot;token operator&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;token string&quot;&gt;&quot;NL&quot;&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;GROUP&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; ASNUM&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;ORDER&lt;/span&gt; &lt;span class=&quot;token keyword&quot;&gt;BY&lt;/span&gt; BEACONS &lt;span class=&quot;token keyword&quot;&gt;DESC&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token keyword&quot;&gt;LIMIT&lt;/span&gt;   &lt;span class=&quot;token number&quot;&gt;15&lt;/span&gt;&lt;br /&gt;&lt;span class=&quot;token punctuation&quot;&gt;;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;ASNUM&lt;/th&gt;
+&lt;th&gt;ASNAME&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;BEACONS&lt;/th&gt;
+&lt;th style=&quot;text-align:right&quot;&gt;TTFB_P75 (ms)&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;1136&lt;/td&gt;
+&lt;td&gt;KPN B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;25,760,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;493&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;33915&lt;/td&gt;
+&lt;td&gt;Vodafone Libertel B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;25,021,200&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;492&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;39832&lt;/td&gt;
+&lt;td&gt;Opera Norway AS&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;8,177,900&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;630&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;50266&lt;/td&gt;
+&lt;td&gt;Odido Netherlands B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;7,543,500&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;486&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;49981&lt;/td&gt;
+&lt;td&gt;WorldStream B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;4,967,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;570&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;31615&lt;/td&gt;
+&lt;td&gt;Odido Netherlands B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;4,500,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;452&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;393406&lt;/td&gt;
+&lt;td&gt;DigitalOcean, LLC&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;3,722,400&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;270&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;15435&lt;/td&gt;
+&lt;td&gt;DELTA Fiber Nederland B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;3,717,100&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;516&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;8075&lt;/td&gt;
+&lt;td&gt;Microsoft Corporation&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,970,700&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;664&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;12876&lt;/td&gt;
+&lt;td&gt;Scaleway SAS&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,848,200&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;859&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;205016&lt;/td&gt;
+&lt;td&gt;HERN Labs AB&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,722,500&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;569&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;50077&lt;/td&gt;
+&lt;td&gt;SYN LTD&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,580,300&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,356&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;1103&lt;/td&gt;
+&lt;td&gt;SURF B.V.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,433,000&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;451&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;7979&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;http://servers.com/&quot;&gt;Servers.com&lt;/a&gt;, Inc.&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,198,300&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,209&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;132817&lt;/td&gt;
+&lt;td&gt;DZCRD Networks Ltd&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;2,186,400&lt;/td&gt;
+&lt;td style=&quot;text-align:right&quot;&gt;1,366&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;For this result, we&#39;re cross-joining with the &lt;a href=&quot;https://ipinfo.io/developers/gcp-integration?ref=ipinfo.io&quot;&gt;ipinfo.io&lt;/a&gt; public BigQuery dataset to get &lt;code&gt;ASNAME&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;As always, filter on &lt;code&gt;DATE&lt;/code&gt;.  It&#39;s the partitioning column and the easiest way to keep your BigQuery costs down.  See our
+&lt;a href=&quot;https://rumarchive.com/docs/tips&quot;&gt;tips&lt;/a&gt; for more.&lt;/p&gt;
+&lt;h2 id=&quot;what&#39;s-next&quot; tabindex=&quot;-1&quot;&gt;What&#39;s next&lt;/h2&gt;
+&lt;p&gt;We&#39;re working on &lt;a href=&quot;https://github.com/rum-archive/rum-archive/issues/70&quot;&gt;aligning dimensions&lt;/a&gt; between the mPulse and
+Cloudflare datasets, and considering new dimensions such as
+&lt;a href=&quot;https://github.com/rum-archive/rum-archive/issues/8&quot;&gt;screen dimensions&lt;/a&gt; and
+&lt;a href=&quot;https://github.com/rum-archive/rum-archive/issues/7&quot;&gt;device pixel ratio&lt;/a&gt;.  Please share yor feedback about what is important to you!&lt;/p&gt;
+&lt;p&gt;If you build something with these tables, we&#39;d love to hear about it.  And if you have RUM data of your own to share,
+please &lt;a href=&quot;https://rumarchive.com/contribute&quot;&gt;contribute&lt;/a&gt;!&lt;/p&gt;
+
+          &lt;/p&gt;
+        </content>
+    </entry>
     <entry>
         <title>The Cloudflare BEACON Dataset</title>
         <link href="https://rumarchive.com/blog/2026-09-28-cloudflare-open-web-performance-dataset/"/>

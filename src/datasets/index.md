@@ -71,15 +71,27 @@ Technical Details:
 * Release cadence: **Daily** (automated, for previous day)
 * Page Loads: **Yes**
   * Sampling: A random percentage of normalized data from Cloudflare's top 10,000 websites (by daily page load volume)
-  * Size: Approximately 4.5 billion page loads aggregated per day
 * Resources: **No**
 * Google BigQuery project: `cf-open-web-performance`
   * Dataset: `rumarchive`
   * Page Loads table: `rumarchive_page_loads`
-    * Available daily data:
-      * `2026-09-20` (onward, daily)
+    * Available daily data: `2026-09-20` (onward, daily)
     * [Schema version](/docs/release-notes): 1.6
+    * Size: Approximately 4.5 billion page loads aggregated per day
+  * User Agent table: `rumarchive_user_agent` (see [User Agent and ASN tables](/docs/tables#user-agent-and-asn))
+    * Dimensions: `DATE`, `COUNTRY`, `USERAGENT*` and `OS*` only
+    * Available daily data: TODO `2026-09-20` (onward, daily)
+    * Size: Approximately 20 billion page loads aggregated per day
+  * ASN table: `rumarchive_asn` (see [User Agent and ASN tables](/docs/tables#user-agent-and-asn))
+    * Dimensions: `DATE`, `COUNTRY` and `ASN` only
+    * Available daily data: TODO `2026-09-20` (onward, daily)
+    * Size: Approximately 20 billion page loads aggregated per day
 * Additional information:
+  * The User Agent and ASN tables differ from the Page Loads table:
+    * They sample traffic from **all** Cloudflare RUM websites (millions of websites), not just the top 10,000
+    * Traffic is **not** normalized per website, so they reflect real-world traffic share
+    * With fewer dimensions, far more traffic stays above the Minimum Count Threshold, so they are more accurate when the browser, OS or network is the primary question
+    * Page load counts are not comparable across the three tables, so query each table on its own
   * Each website is capped at the same number of page loads (the volume of the 10,000th ranked website), so larger websites do not dominate the dataset sampling
   * Page loads from known bot and automation User Agents are excluded
   * `SOURCE` is set to `cloudflare` and `SITE` is set to `(multiple)`

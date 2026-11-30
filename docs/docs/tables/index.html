@@ -117,14 +117,15 @@
             <h2>Table of Contents</h2>
             <aside>
               <div class="toc" >
-        <ul><li><a href="#overview">Overview</a></li><li><a href="#page-loads">Page Loads</a><ul><li><a href="#schema">Schema</a></li><li><a href="#dimensions">Dimensions</a></li><li><a href="#timers-and-metrics">Timers and Metrics</a></li></ul></li><li><a href="#third-party-resources">Third-Party Resources</a><ul><li><a href="#schema-1">Schema</a></li><li><a href="#dimensions-1">Dimensions</a></li><li><a href="#timers-and-metrics-1">Timers and Metrics</a></li></ul></li></ul>
+        <ul><li><a href="#overview">Overview</a></li><li><a href="#page-loads">Page Loads</a><ul><li><a href="#schema">Schema</a></li><li><a href="#dimensions">Dimensions</a></li><li><a href="#timers-and-metrics">Timers and Metrics</a></li></ul></li><li><a href="#user-agent-and-asn">User Agent and ASN</a><ul><li><a href="#dimensions-1">Dimensions</a></li><li><a href="#timers-and-metrics-1">Timers and Metrics</a></li></ul></li><li><a href="#third-party-resources">Third-Party Resources</a><ul><li><a href="#schema-1">Schema</a></li><li><a href="#dimensions-2">Dimensions</a></li><li><a href="#timers-and-metrics-2">Timers and Metrics</a></li></ul></li></ul>
       </div>
             </aside>
           
           <h2 id="overview" tabindex="-1">Overview</h2>
-<p>The RUM Archive specifies two types of tables:</p>
+<p>The RUM Archive specifies these types of tables:</p>
 <ul>
 <li><code>page_loads</code>: Browser page load experiences</li>
+<li><code>user_agent</code> and <code>asn</code>: Browser page load experiences, focused on <a href="#user-agent-and-asn">User Agent or network</a></li>
 <li><code>resources</code>: Third party resource fetches</li>
 </ul>
 <p>All tables are <strong>partitioned</strong> by the <code>DATE</code> column to assist with reducing the amount of data queried.  We <a href="/docs/tips">suggest</a> you limit all queries to a specific date (or date range) to limit your BigQuery query costs.</p>
@@ -462,12 +463,131 @@ other paint and interaction timers, <code>0</code> is a <strong>valid measuremen
 with no JavaScript handler has a <code>0</code> Processing Duration), so zeros are kept rather than treated as &quot;not measured&quot;.</li>
 <li>MP = <a href="/datasets/#akamai-mpulse-rum">mPulse</a>, CF = <a href="/datasets/#cloudflare-beacon-dataset">Cloudflare</a>.</li>
 </ol>
+<h2 id="user-agent-and-asn" tabindex="-1">User Agent and ASN</h2>
+<p>The User Agent and ASN tables are focused versions of the <a href="#page-loads">Page Loads</a> table that keep only a few
+dimensions.  Splitting traffic across fewer dimensions means far more of it stays above the
+<a href="/docs/methodology/#minimum-count-threshold">Minimum Count Threshold</a>, so these tables are more accurate when the
+browser, operating system or network is the primary thing you are querying.</p>
+<p>They are currently only published by the <a href="/datasets/#cloudflare-beacon-dataset">Cloudflare BEACON</a> dataset:</p>
+<ul>
+<li><code>rumarchive_user_agent</code>: Page Loads by browser and operating system</li>
+<li><code>rumarchive_asn</code>: Page Loads by network (Autonomous System Number)</li>
+</ul>
+<p>Data is aggregated for each date.</p>
+<h3 id="dimensions-1" tabindex="-1">Dimensions</h3>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Dimension</th>
+<th style="text-align:left">Description</th>
+<th style="text-align:left">Example values</th>
+<th style="text-align:right">Cardinality</th>
+<th style="text-align:center"><code>rumarchive_user_agent</code></th>
+<th style="text-align:center"><code>rumarchive_asn</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>SOURCE</code></td>
+<td style="text-align:left">Source of the data, e.g. provider</td>
+<td style="text-align:left"><code>cloudflare</code></td>
+<td style="text-align:right">1</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">Yes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>SITE</code></td>
+<td style="text-align:left">Site being measured</td>
+<td style="text-align:left"><code>(multiple)</code></td>
+<td style="text-align:right">1</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">Yes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>DATE</code></td>
+<td style="text-align:left">Date of aggregation</td>
+<td style="text-align:left"><code>2026-11-01</code></td>
+<td style="text-align:right">(grows each day)</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">Yes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>COUNTRY</code></td>
+<td style="text-align:left">Country</td>
+<td style="text-align:left"><code>US</code> <code>GB</code> <code>NL</code></td>
+<td style="text-align:right">~230</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center">Yes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>USERAGENTFAMILY</code></td>
+<td style="text-align:left">User Agent family</td>
+<td style="text-align:left"><code>Chrome</code> <code>Mobile Safari</code></td>
+<td style="text-align:right">~100</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center"></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>USERAGENTVERSION</code></td>
+<td style="text-align:left">User Agent major version</td>
+<td style="text-align:left"><code>124</code> <code>12</code> (Safari: <code>17.4</code>)</td>
+<td style="text-align:right">~600</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center"></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>USERAGENTENGINE</code></td>
+<td style="text-align:left">Browser engine family</td>
+<td style="text-align:left"><code>Blink</code> <code>WebKit</code> <code>Gecko</code></td>
+<td style="text-align:right">~3</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center"></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>USERAGENTENGINEVERSION</code></td>
+<td style="text-align:left">Browser engine major version</td>
+<td style="text-align:left"><code>139</code> <code>18.5</code></td>
+<td style="text-align:right">~900</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center"></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>OS</code></td>
+<td style="text-align:left">Operating System family</td>
+<td style="text-align:left"><code>Android OS</code> <code>Windows</code> <code>iOS</code></td>
+<td style="text-align:right">~30</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center"></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>OSVERSION</code></td>
+<td style="text-align:left">Operation System major version</td>
+<td style="text-align:left"><code>10</code> <code>15</code> (iOS: <code>17.4</code>)</td>
+<td style="text-align:right">~250</td>
+<td style="text-align:center">Yes</td>
+<td style="text-align:center"></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>ASN</code></td>
+<td style="text-align:left">Autonomous System Number of the user's network</td>
+<td style="text-align:left"><code>13335</code> <code>1136</code></td>
+<td style="text-align:right">~10,000s</td>
+<td style="text-align:center"></td>
+<td style="text-align:center">Yes</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="timers-and-metrics-1" tabindex="-1">Timers and Metrics</h3>
+<p>The <code>BEACONS</code> column and the timer and metric columns are the same as the <a href="#timers-and-metrics">Page Loads</a> table, and
+are queried the same way (e.g. with <code>PERCENTILE_APPROX()</code>).</p>
 <h2 id="third-party-resources" tabindex="-1">Third-Party Resources</h2>
 <p>Third-Party Resources represent URLs (such as JavaScript, CSS, images, etc) have been seen across multiple websites and are third-party components such as libraries, analytics scripts, widgets, fonts, etc.</p>
 <p>Data is aggregated for each date.</p>
 <h3 id="schema-1" tabindex="-1">Schema</h3>
 <pre class="language-sql"><code class="language-sql"><span class="token keyword">CREATE</span> <span class="token keyword">TABLE</span> <span class="token identifier"><span class="token punctuation">`</span>%PROJECT%.%DATASET%.%PREFIX%_resources<span class="token punctuation">`</span></span><br><span class="token punctuation">(</span><br>    SOURCE STRING<span class="token punctuation">,</span><br>    SITE STRING<span class="token punctuation">,</span><br>    <span class="token keyword">DATE</span> <span class="token keyword">DATE</span><span class="token punctuation">,</span><br>    URLGROUP STRING<span class="token punctuation">,</span><br>    URL STRING<span class="token punctuation">,</span><br>    DEVICETYPE STRING<span class="token punctuation">,</span><br>    USERAGENTFAMILY STRING<span class="token punctuation">,</span><br>    USERAGENTVERSION STRING<span class="token punctuation">,</span><br>    DEVICEMODEL STRING<span class="token punctuation">,</span><br>    OS STRING<span class="token punctuation">,</span><br>    OSVERSION STRING<span class="token punctuation">,</span><br>    BEACONTYPE STRING<span class="token punctuation">,</span><br>    COUNTRY STRING<span class="token punctuation">,</span><br>    PROTOCOL STRING<span class="token punctuation">,</span><br>    INITIATORTYPE STRING<span class="token punctuation">,</span><br>    ASSETTYPE STRING<span class="token punctuation">,</span><br>    FETCHES <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    TOTALHISTOGRAM STRING<span class="token punctuation">,</span><br>    TOTALAVG FLOAT64<span class="token punctuation">,</span><br>    TOTALSUMLN FLOAT64<span class="token punctuation">,</span><br>    TOTALCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    DNSHISTOGRAM STRING<span class="token punctuation">,</span><br>    DNSAVG FLOAT64<span class="token punctuation">,</span><br>    DNSSUMLN FLOAT64<span class="token punctuation">,</span><br>    DNSCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    TCPHISTOGRAM STRING<span class="token punctuation">,</span><br>    TCPAVG FLOAT64<span class="token punctuation">,</span><br>    TCPSUMLN FLOAT64<span class="token punctuation">,</span><br>    TCPCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    TLSHISTOGRAM STRING<span class="token punctuation">,</span><br>    TLSAVG FLOAT64<span class="token punctuation">,</span><br>    TLSSUMLN FLOAT64<span class="token punctuation">,</span><br>    TLSCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    REQUESTHISTOGRAM STRING<span class="token punctuation">,</span><br>    REQUESTAVG FLOAT64<span class="token punctuation">,</span><br>    REQUESTSUMLN FLOAT64<span class="token punctuation">,</span><br>    REQUESTCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    RESPONSEHISTOGRAM STRING<span class="token punctuation">,</span><br>    RESPONSEAVG FLOAT64<span class="token punctuation">,</span><br>    RESPONSESUMLN FLOAT64<span class="token punctuation">,</span><br>    RESPONSECOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    TTFBHISTOGRAM STRING<span class="token punctuation">,</span><br>    TTFBAVG FLOAT64<span class="token punctuation">,</span><br>    TTFBSUMLN FLOAT64<span class="token punctuation">,</span><br>    TTFBCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    DOWNLOADHISTOGRAM STRING<span class="token punctuation">,</span><br>    DOWNLOADAVG FLOAT64<span class="token punctuation">,</span><br>    DOWNLOADSUMLN FLOAT64<span class="token punctuation">,</span><br>    DOWNLOADCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    REDIRECTHISTOGRAM STRING<span class="token punctuation">,</span><br>    REDIRECTAVG FLOAT64<span class="token punctuation">,</span><br>    REDIRECTSUMLN FLOAT64<span class="token punctuation">,</span><br>    REDIRECTCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    CACHEDHISTOGRAM STRING<span class="token punctuation">,</span><br>    CACHEDAVG FLOAT64<span class="token punctuation">,</span><br>    CACHEDSUMLN FLOAT64<span class="token punctuation">,</span><br>    CACHEDCOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    ENCODEDSIZEHISTOGRAM STRING<span class="token punctuation">,</span><br>    ENCODEDSIZEAVG FLOAT64<span class="token punctuation">,</span><br>    ENCODEDSIZESUMLN FLOAT64<span class="token punctuation">,</span><br>    ENCODEDSIZECOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    DECODEDSIZEHISTOGRAM STRING<span class="token punctuation">,</span><br>    DECODEDSIZEAVG FLOAT64<span class="token punctuation">,</span><br>    DECODEDSIZESUMLN FLOAT64<span class="token punctuation">,</span><br>    DECODEDSIZECOUNT <span class="token keyword">INTEGER</span><span class="token punctuation">,</span><br>    TRANSFERSIZEHISTOGRAM STRING<span class="token punctuation">,</span><br>    TRANSFERSIZEAVG FLOAT64<span class="token punctuation">,</span><br>    TRANSFERSIZESUMLN FLOAT64<span class="token punctuation">,</span><br>    TRANSFERSIZECOUNT <span class="token keyword">INTEGER</span><br><span class="token punctuation">)</span> <span class="token keyword">PARTITION</span> <span class="token keyword">BY</span> <span class="token keyword">DATE</span><br><span class="token punctuation">;</span><br></code></pre>
-<h3 id="dimensions-1" tabindex="-1">Dimensions</h3>
+<h3 id="dimensions-2" tabindex="-1">Dimensions</h3>
 <p>The dimensions below are characteristics of the Page Load experience.</p>
 <p>The <em>Cardinality</em> column is an estimate from the mPulse dataset.</p>
 <div class="table-container">
@@ -580,7 +700,7 @@ with no JavaScript handler has a <code>0</code> Processing Duration), so zeros a
 </tbody>
 </table>
 </div>
-<h3 id="timers-and-metrics-1" tabindex="-1">Timers and Metrics</h3>
+<h3 id="timers-and-metrics-2" tabindex="-1">Timers and Metrics</h3>
 <p>The <code>FETCHES</code> column contains how many resource fetches that row represents.</p>
 <p>Each Timer or Metric has 4 columns:</p>
 <ul>

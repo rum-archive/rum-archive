@@ -263,10 +263,29 @@ Cloudflare's privacy-first RUM product.</p>
 <li><a href="/docs/release-notes">Schema version</a>: 1.6</li>
 </ul>
 </li>
+<li>User Agent table: <code>rumarchive_user_agent</code> (see <a href="/docs/tables#user-agent-and-asn">User Agent and ASN tables</a>)
+<ul>
+<li>Dimensions: <code>DATE</code>, <code>COUNTRY</code>, <code>USERAGENT*</code> and <code>OS*</code> only</li>
+<li>Size: Approximately 20 billion page loads aggregated per day</li>
+</ul>
+</li>
+<li>ASN table: <code>rumarchive_asn</code> (see <a href="/docs/tables#user-agent-and-asn">User Agent and ASN tables</a>)
+<ul>
+<li>Dimensions: <code>DATE</code>, <code>COUNTRY</code> and <code>ASN</code> only</li>
+</ul>
+</li>
 </ul>
 </li>
 <li>Additional information:
 <ul>
+<li>The User Agent and ASN tables differ from the Page Loads table:
+<ul>
+<li>They sample traffic from <strong>all</strong> Cloudflare RUM websites (millions of websites), not just the top 10,000</li>
+<li>Traffic is <strong>not</strong> normalized per website, so they reflect real-world traffic share</li>
+<li>With fewer dimensions, far more traffic stays above the Minimum Count Threshold, so they are more accurate when the browser, OS or network is the primary question</li>
+<li>Page load counts are not comparable across the three tables, so query each table on its own</li>
+</ul>
+</li>
 <li>Each website is capped at the same number of page loads (the volume of the 10,000th ranked website), so larger websites do not dominate the dataset sampling</li>
 <li>Page loads from known bot and automation User Agents are excluded</li>
 <li><code>SOURCE</code> is set to <code>cloudflare</code> and <code>SITE</code> is set to <code>(multiple)</code></li>

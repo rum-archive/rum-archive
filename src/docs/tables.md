@@ -8,9 +8,10 @@ order: 2
 
 ## Overview
 
-The RUM Archive specifies two types of tables:
+The RUM Archive specifies these types of tables:
 
 * `page_loads`: Browser page load experiences
+* `user_agent` and `asn`: Browser page load experiences, focused on [User Agent or network](#user-agent-and-asn)
 * `resources`: Third party resource fetches
 
 All tables are **partitioned** by the `DATE` column to assist with reducing the amount of data queried.  We [suggest](/docs/tips) you limit all queries to a specific date (or date range) to limit your BigQuery query costs.
@@ -138,6 +139,45 @@ Notes:
    other paint and interaction timers, `0` is a **valid measurement** for these sub-parts (for example, an interaction
    with no JavaScript handler has a `0` Processing Duration), so zeros are kept rather than treated as "not measured".
 5.  MP = [mPulse](/datasets/#akamai-mpulse-rum), CF = [Cloudflare](/datasets/#cloudflare-beacon-dataset).
+
+## User Agent and ASN
+
+The User Agent and ASN tables are focused versions of the [Page Loads](#page-loads) table that keep only a few
+dimensions.  Splitting traffic across fewer dimensions means far more of it stays above the
+[Minimum Count Threshold](/docs/methodology/#minimum-count-threshold), so these tables are more accurate when the
+browser, operating system or network is the primary thing you are querying.
+
+They are currently only published by the [Cloudflare BEACON](/datasets/#cloudflare-beacon-dataset) dataset:
+
+* `rumarchive_user_agent`: Page Loads by browser and operating system
+* `rumarchive_asn`: Page Loads by network (Autonomous System Number)
+
+Data is aggregated for each date.
+
+### Dimensions
+
+<div class="table-container">
+
+| Dimension                | Description                                     | Example values                       |      Cardinality | `rumarchive_user_agent` | `rumarchive_asn` |
+|:-------------------------|:------------------------------------------------|:-------------------------------------|-----------------:|:-----------------------:|:----------------:|
+| `SOURCE`                 | Source of the data, e.g. provider               | `cloudflare`                         |                1 |           Yes           |       Yes        |
+| `SITE`                   | Site being measured                             | `(multiple)`                         |                1 |           Yes           |       Yes        |
+| `DATE`                   | Date of aggregation                             | `2026-11-01`                         | (grows each day) |           Yes           |       Yes        |
+| `COUNTRY`                | Country                                         | `US` `GB` `NL`                       |             ~230 |           Yes           |       Yes        |
+| `USERAGENTFAMILY`        | User Agent family                               | `Chrome` `Mobile Safari`             |             ~100 |           Yes           |                  |
+| `USERAGENTVERSION`       | User Agent major version                        | `124` `12` (Safari: `17.4`)          |             ~600 |           Yes           |                  |
+| `USERAGENTENGINE`        | Browser engine family                           | `Blink` `WebKit` `Gecko`             |               ~3 |           Yes           |                  |
+| `USERAGENTENGINEVERSION` | Browser engine major version                    | `139` `18.5`                         |             ~900 |           Yes           |                  |
+| `OS`                     | Operating System family                         | `Android OS` `Windows` `iOS`         |              ~30 |           Yes           |                  |
+| `OSVERSION`              | Operation System major version                  | `10` `15` (iOS: `17.4`)              |             ~250 |           Yes           |                  |
+| `ASN`                    | Autonomous System Number of the user's network  | `13335` `1136`                       |         ~10,000s |                         |       Yes        |
+
+</div>
+
+### Timers and Metrics
+
+The `BEACONS` column and the timer and metric columns are the same as the [Page Loads](#timers-and-metrics) table, and
+are queried the same way (e.g. with `PERCENTILE_APPROX()`).
 
 ## Third-Party Resources
 
